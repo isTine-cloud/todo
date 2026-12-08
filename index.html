@@ -36,14 +36,17 @@ summary::-webkit-details-marker{display:none}
 summary .n{margin-left:auto;color:var(--mute);font-weight:500;font-size:12px}
 summary::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c,var(--acc))}
 .sall{display:inline-block;border:1px solid var(--line);background:transparent;border-radius:8px;padding:1px 9px;font-size:12px;color:var(--acc);cursor:pointer}
-main.selm .sall{display:inline-block}
+.cw{flex:none;display:grid;place-items:center;margin:-8px -5px -8px -6px;padding:8px 5px 8px 6px;cursor:pointer}
+.dh{padding:2px 10px;font-size:11px;font-weight:650;color:var(--mute);background:var(--bg);border-top:1px solid var(--line);cursor:pointer;letter-spacing:.02em}
+.ed.st{color:var(--warn)}
+main.selm .ed{display:none}
 .t{display:flex;gap:7px;align-items:center;padding:3px 8px;border-top:1px solid var(--line);min-height:30px;font-size:14px;line-height:1.25;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .t.on{background:var(--sel)}
 .cb{appearance:none;-webkit-appearance:none;flex:none;width:18px;height:18px;margin:0;border:2px solid var(--mute);border-radius:50%;display:grid;place-content:center;cursor:pointer;background:transparent}
 .cb:checked{background:var(--ok);border-color:var(--ok)}
 .cb:checked::after{content:"✓";color:#fff;font-size:13px;line-height:1}
 .sb{display:none;flex:none;width:18px;height:18px;border:2px solid var(--mute);border-radius:6px;place-content:center;color:#fff;font-size:13px;line-height:1}
-main.selm .cb{display:none}
+main.selm .cw{display:none}
 main.selm .sb{display:grid}
 .t.on .sb{background:var(--acc);border-color:var(--acc)}
 .t.on .sb::after{content:"✓"}
@@ -52,8 +55,7 @@ main.selm .sb{display:grid}
 .nt{display:-webkit-box;-webkit-line-clamp:1;line-height:1.2;-webkit-box-orient:vertical;overflow:hidden;color:var(--mute);font-size:12px;white-space:pre-wrap;word-break:break-word}
 .clip{margin-left:6px;font-size:11px;color:var(--mute)}
 .d{flex:none;align-self:flex-start;font-size:11px;padding:0 6px;border-radius:999px;border:1px solid currentColor;white-space:nowrap;margin-top:1px}
-.ed{flex:none;border:0;background:transparent;color:var(--mute);font-size:15px;padding:2px 4px;cursor:pointer;line-height:1}
-main.selm .ed{display:none}
+.ed{flex:none;border:0;background:transparent;color:var(--mute);font-size:16px;padding:6px 5px;margin:-6px -3px;cursor:pointer;line-height:1}
 .d.hot{color:var(--hot)}.d.warn{color:var(--warn)}.d.ok{color:var(--acc)}
 .empty{color:var(--mute);text-align:center;padding:30px 0}
 .hide{display:none!important}
@@ -101,8 +103,10 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 <div id="app" class="hide">
   <header>
     <div class="top">
+      <button class="ib" id="starbtn" title="Nur Wichtige zeigen" aria-label="Nur Wichtige zeigen">★</button>
       <h1>To-do</h1>
       <div class="sub" id="sub">Lade …</div>
+      <button class="ib" id="donebtn" title="Erledigte ein- oder ausblenden" aria-label="Erledigte ein- oder ausblenden">✓</button>
       <button class="ib" id="selbtn" title="Mehrere auswählen" aria-label="Mehrere auswählen">☑</button>
       <button class="ib" id="refresh" title="Jetzt abgleichen" aria-label="Jetzt abgleichen">↻</button>
       <button class="ib" id="menu" title="Einstellungen" aria-label="Einstellungen">⋯</button>
@@ -341,13 +345,21 @@ function joinNotes(text, atts) {
 }
 
 /* ---------- Zustand ---------- */
-var state = { list: ls("gt_list") || "", lists: [], tasks: [], showDone: ls("gt_done") === "1", loadedAt: null, recent: {} };
+var state = { list: ls("gt_list") || "", lists: [], tasks: [], showDone: ls("gt_done") === "1", loadedAt: null, recent: {}, onlyStar: ls("gt_star") === "1" };
 var sel = {}, selMode = false;
 function byId(id) { for (var i = 0; i < state.tasks.length; i++) if (state.tasks[i].id === id) return state.tasks[i]; return null; }
+function isStar(t) { return /^★\s/.test(t.title || ""); }
+function plainTitle(t) { return (t.title || "").replace(/^★\s+/, ""); }
+function toggleStar(t) {
+  var old = t.title || "", nt = isStar(t) ? plainTitle(t) : "★ " + old;
+  t.title = nt; render();
+  patchTask(t.id, { title: nt }).catch(function (e) { t.title = old; render(); status("Nicht gespeichert: " + e.message); });
+}
 function selIds() { return Object.keys(sel); }
 
 /* ---------- Darstellung ---------- */
 var SECS = [
+  { id: "stern", t: "★ Wichtig", c: "var(--warn)", open: 1 },
   { id: "heute", t: "Heute", c: "var(--hot)", open: 1 },
   { id: "ueber", t: "Überfällig", c: "var(--hot)", open: 1 },
   { id: "bald", t: "Bald fällig (21 Tage)", c: "var(--warn)", open: 1 },
@@ -357,6 +369,7 @@ var SECS = [
 ];
 function bucket(t) {
   if (t.status === "completed") return "done";
+  if (isStar(t)) return "stern";
   var d = dueDay(t);
   if (!d) return "ohne";
   var n = dayDiff(d);
@@ -374,7 +387,7 @@ function render() {
   main.textContent = "";
   main.className = selMode ? "selm" : "";
   var groups = {}, open = 0;
-  state.tasks.forEach(function (t) { (groups[bucket(t)] = groups[bucket(t)] || []).push(t); if (t.status !== "completed") open++; });
+  state.tasks.forEach(function (t) { if (state.onlyStar && !isStar(t)) return; (groups[bucket(t)] = groups[bucket(t)] || []).push(t); if (t.status !== "completed") open++; });
   var shown = 0;
   SECS.forEach(function (s) {
     var list = (groups[s.id] || []).slice().sort(cmp);
@@ -384,12 +397,16 @@ function render() {
     var det = el("details"); det.dataset.sec = s.id; det.style.setProperty("--c", s.c);
     det.open = q ? true : (s.id in openState ? openState[s.id] : !!s.open);
     var sum = el("summary", null, s.t);
-    var all = el("button", "sall", "Alle wählen"); all.type = "button";
-    all.addEventListener("click", function (ev) { ev.preventDefault(); ev.stopPropagation(); toggleSection(det); });
-    sum.appendChild(all);
     sum.appendChild(el("span", "n", String(list.length)));
     det.appendChild(sum);
-    list.forEach(function (t) { det.appendChild(taskRow(t)); });
+    var dated = !(s.id === "stern" || s.id === "ohne" || s.id === "done"), lastDay = null;
+    list.forEach(function (t) {
+      if (dated) {
+        var dd = dueDay(t);
+        if (dd !== lastDay) { lastDay = dd; det.appendChild(dayHead(dd, det)); }
+      }
+      det.appendChild(taskRow(t, dated));
+    });
     main.appendChild(det);
   });
   if (!shown) main.appendChild(el("div", "empty", state.loadedAt ? (q ? "Nichts gefunden." : "Alles erledigt 🎉") : "Lade …"));
@@ -398,7 +415,18 @@ function render() {
   $("sub").textContent = open + " offen" + (state.loadedAt ? " · " + pad(state.loadedAt.getHours()) + ":" + pad(state.loadedAt.getMinutes()) : "");
   updateSelBar();
 }
-function taskRow(t) {
+function dayHead(day, det) {
+  var h = el("div", "dh", day ? dateLabel(day) : "Ohne Datum"); h.dataset.day = day;
+  h.addEventListener("click", function () {
+    if (!selMode) setSelMode(true);
+    var rows = [].slice.call(det.querySelectorAll(".t")).filter(function (r) { var x = byId(r.dataset.id); return x && dueDay(x) === day; });
+    var allOn = rows.every(function (r) { return sel[r.dataset.id]; });
+    rows.forEach(function (r) { if (allOn) delete sel[r.dataset.id]; else sel[r.dataset.id] = 1; r.classList.toggle("on", !!sel[r.dataset.id]); });
+    updateSelBar();
+  });
+  return h;
+}
+function taskRow(t, noDate) {
   var row = el("div", "t" + (sel[t.id] ? " on" : "")); row.dataset.id = t.id;
   var cb = el("input", "cb"); cb.type = "checkbox"; cb.checked = t.status === "completed"; cb.setAttribute("aria-label", "Erledigt: " + (t.title || ""));
   cb.addEventListener("click", function (ev) { ev.stopPropagation(); });
@@ -406,13 +434,20 @@ function taskRow(t) {
   var sb = el("span", "sb");
   var tx = el("div", "tx");
   var parts = splitNotes(t.notes);
-  var tt = el("div", "tt", t.title || "(ohne Titel)");
+  var tt = el("div", "tt", plainTitle(t) || "(ohne Titel)");
   if (parts.atts.length) tt.appendChild(el("span", "clip", "📎" + parts.atts.length));
   tx.appendChild(tt);
-  if (parts.text) tx.appendChild(el("div", "nt", parts.text));
-  row.appendChild(cb); row.appendChild(sb); row.appendChild(tx);
+  if (parts.text) tt.appendChild(el("span", "clip", "≡"));
+  var cw = el("span", "cw"); cw.appendChild(cb);
+  cw.addEventListener("click", function (ev) { ev.stopPropagation(); if (ev.target !== cb) cb.click(); });
+  cw.addEventListener("pointerdown", function (ev) { ev.stopPropagation(); });
+  row.appendChild(cw); row.appendChild(sb); row.appendChild(tx);
   var d = dueDay(t);
-  if (d) { var n = dayDiff(d); row.appendChild(el("span", "d " + (n <= 0 ? "hot" : n <= 21 ? "warn" : "ok"), dateLabel(d))); }
+  if (d && !noDate) { var n = dayDiff(d); row.appendChild(el("span", "d " + (n <= 0 ? "hot" : n <= 21 ? "warn" : "ok"), dateLabel(d))); }
+  var stb = el("button", "ed" + (isStar(t) ? " st" : ""), isStar(t) ? "★" : "☆"); stb.type = "button"; stb.setAttribute("aria-label", "Wichtig");
+  stb.addEventListener("click", function (ev) { ev.stopPropagation(); toggleStar(t); });
+  stb.addEventListener("pointerdown", function (ev) { ev.stopPropagation(); });
+  row.appendChild(stb);
   var eb = el("button", "ed", "✎"); eb.type = "button"; eb.setAttribute("aria-label", "Bearbeiten");
   eb.addEventListener("click", function (ev) { ev.stopPropagation(); openEdit(t); });
   eb.addEventListener("pointerdown", function (ev) { ev.stopPropagation(); });
@@ -420,7 +455,7 @@ function taskRow(t) {
   /* Tippen: auswählen oder bearbeiten. Lange drücken: Auswahl starten. */
   var lpTimer = null, lpDone = false, sx = 0, sy = 0;
   row.addEventListener("pointerdown", function (ev) {
-    if (ev.target === cb) return;
+    if (ev.target === cb || ev.target === stb || ev.target === eb) return;
     lpDone = false; sx = ev.clientX; sy = ev.clientY;
     clearTimeout(lpTimer);
     lpTimer = setTimeout(function () { lpDone = true; if (!selMode) setSelMode(true); toggleSel(t.id, row, true); if (navigator.vibrate) try { navigator.vibrate(15); } catch (e) {} }, 450);
@@ -429,7 +464,7 @@ function taskRow(t) {
   ["pointerup", "pointercancel", "pointerleave"].forEach(function (n) { row.addEventListener(n, function () { clearTimeout(lpTimer); }); });
   row.addEventListener("contextmenu", function (ev) { if (selMode || lpDone) ev.preventDefault(); });
   row.addEventListener("click", function (ev) {
-    if (ev.target === cb || ev.target === eb) return;
+    if (ev.target === cb || ev.target === eb || ev.target === stb) return;
     if (lpDone) { lpDone = false; return; }
     if (!selMode) setSelMode(true);
     toggleSel(t.id, row);
@@ -632,6 +667,11 @@ $("dCancel").addEventListener("click", function () { $("dlgDate").close(); });
 $("bDone").addEventListener("click", completeSel);
 $("bDel").addEventListener("click", deleteSel);
 $("bExit").addEventListener("click", function () { setSelMode(false); });
+function setDone(v) { state.showDone = v; ls("gt_done", v ? "1" : "0"); $("donebtn").classList.toggle("on", v); load(); }
+function setStarFilter(v) { state.onlyStar = v; ls("gt_star", v ? "1" : "0"); $("starbtn").classList.toggle("on", v); render(); }
+$("donebtn").addEventListener("click", function () { setDone(!state.showDone); });
+$("starbtn").addEventListener("click", function () { setStarFilter(!state.onlyStar); });
+$("donebtn").classList.toggle("on", state.showDone); $("starbtn").classList.toggle("on", state.onlyStar);
 $("selbtn").addEventListener("click", function () { setSelMode(!selMode); });
 document.addEventListener("keydown", function (e) { if (e.key === "Escape" && selMode && !document.querySelector("dialog[open]")) setSelMode(false); });
 
@@ -641,7 +681,7 @@ $("fab").addEventListener("click", function () { openEdit(null); });
 $("refresh").addEventListener("click", function () { load(); });
 $("menu").addEventListener("click", function () { $("showDone").checked = state.showDone; $("dlgMenu").showModal(); });
 $("mClose").addEventListener("click", function () { $("dlgMenu").close(); });
-$("showDone").addEventListener("change", function (e) { state.showDone = e.target.checked; ls("gt_done", state.showDone ? "1" : "0"); load(); });
+$("showDone").addEventListener("change", function (e) { setDone(e.target.checked); });
 $("listSel").addEventListener("change", function (e) { state.list = e.target.value; ls("gt_list", state.list); state.tasks = []; state.recent = {}; sel = {}; lastSig = ""; render(); load(); });
 $("mSignout").addEventListener("click", function () {
   try { if (token && window.google) google.accounts.oauth2.revoke(token, function () {}); } catch (e) {}
