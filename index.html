@@ -198,7 +198,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   <div class="dl">
     <div><label>Liste wählen (lange drücken zum Sortieren)</label><div id="listBox" class="lb"></div><select id="listSel" class="hide"></select></div>
     <div class="row"><input type="checkbox" id="showDone"><label for="showDone" style="margin:0;color:var(--ink);font-size:14px">Erledigte anzeigen</label></div>
-    <div style="font-size:12px;color:var(--mute)">Version 8.12.2026 · wichtig → heute automatisch</div>
+    <div style="font-size:12px;color:var(--mute)">Version 8.12.2026 · überfällig → morgen</div>
     <button type="button" class="sec" id="mShift">★ Wichtig auf heute, Heute auf morgen</button>
     <div class="btns">
       <button type="button" class="sec" id="mSignout">Abmelden</button>
@@ -391,7 +391,7 @@ function bucket(t) {
   var d = dueDay(t);
   if (!d) return "ohne";
   var n = dayDiff(d);
-  return n === 0 ? "heute" : n < 0 ? "ueber" : n <= 21 ? "bald" : "spaeter";
+  return n <= 0 ? "heute" : n <= 21 ? "bald" : "spaeter";
 }
 function cmp(a, b) {
   var da = dueDay(a), db = dueDay(b);
@@ -749,20 +749,25 @@ document.addEventListener("click", function (ev) { var d = $("dlgMenu"); if (d.o
 function doShift(ask) {
   var today = todayStr(), tom = addDays(1);
   var open = state.tasks.filter(function (t) { return t.status !== "completed"; });
-  var toTom = open.filter(function (t) { return !isStar(t) && dueDay(t) === today; });
+  var toTom = open.filter(function (t) { return !isStar(t) && dueDay(t) && dueDay(t) <= today; });
   var toToday = open.filter(function (t) { return isStar(t) && dueDay(t) !== today; });
   if (!toTom.length && !toToday.length) { if (ask) status("Nichts zu verschieben.", null, null, 4000); return; }
   if (ask && !confirm(toToday.length + " wichtige Aufgabe(n) auf heute und " + toTom.length + " Heute-Aufgabe(n) auf morgen verschieben?")) return;
-  var target = {}, prev = {};
-  toTom.forEach(function (t) { target[t.id] = tom; prev[t.id] = t.due || null; t.due = isoDue(tom); });
+  var target = {}, prev = {}, newTitle = {}, oldTitle = {};
+  toTom.forEach(function (t) {
+    target[t.id] = tom; prev[t.id] = t.due || null; oldTitle[t.id] = t.title || "";
+    var dd = dueDay(t);
+    if (dd < today && !/\(\d{1,2}\.\d{1,2}\.\)\s*$/.test(oldTitle[t.id])) { newTitle[t.id] = oldTitle[t.id] + " (" + parseInt(dd.slice(8), 10) + "." + parseInt(dd.slice(5, 7), 10) + ".)"; t.title = newTitle[t.id]; }
+    t.due = isoDue(tom);
+  });
   toToday.forEach(function (t) { target[t.id] = today; prev[t.id] = t.due || null; t.due = isoDue(today); });
   var ids = Object.keys(target);
   render();
-  bulk(ids, function (id) { return patchTask(id, { due: isoDue(target[id]) }); }).then(function (f) {
+  bulk(ids, function (id) { var b = { due: isoDue(target[id]) }; if (newTitle[id]) b.title = newTitle[id]; return patchTask(id, b); }).then(function (f) {
     afterBulk(f, (ask ? "" : "Automatisch: ") + (ids.length - f) + " verschoben", function () {
-      ids.forEach(function (id) { var t = byId(id); if (t) { if (prev[id]) t.due = prev[id]; else delete t.due; } });
+      ids.forEach(function (id) { var t = byId(id); if (t) { if (prev[id]) t.due = prev[id]; else delete t.due; if (newTitle[id]) t.title = oldTitle[id]; } });
       render();
-      bulk(ids, function (id) { return patchTask(id, { due: prev[id] || null }); }).then(function () { lastSig = ""; load(true); });
+      bulk(ids, function (id) { var b = { due: prev[id] || null }; if (newTitle[id]) b.title = oldTitle[id]; return patchTask(id, b); }).then(function () { lastSig = ""; load(true); });
     });
   });
 }
