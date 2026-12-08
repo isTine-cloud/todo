@@ -391,7 +391,7 @@ function bucket(t) {
   var d = dueDay(t);
   if (!d) return "ohne";
   var n = dayDiff(d);
-  return n <= 0 ? "heute" : n <= 21 ? "bald" : "spaeter";
+  return n <= 1 ? "heute" : n <= 21 ? "bald" : "spaeter";
 }
 function cmp(a, b) {
   var da = dueDay(a), db = dueDay(b);
