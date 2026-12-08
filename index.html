@@ -198,7 +198,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   <div class="dl">
     <div><label>Liste wählen (lange drücken zum Sortieren)</label><div id="listBox" class="lb"></div><select id="listSel" class="hide"></select></div>
     <div class="row"><input type="checkbox" id="showDone"><label for="showDone" style="margin:0;color:var(--ink);font-size:14px">Erledigte anzeigen</label></div>
-    <div style="font-size:12px;color:var(--mute)">Version 8.12.2026 · Stern, Filter, Listenmenü</div>
+    <div style="font-size:12px;color:var(--mute)">Version 8.12.2026 · wichtig → heute automatisch</div>
     <button type="button" class="sec" id="mShift">★ Wichtig auf heute, Heute auf morgen</button>
     <div class="btns">
       <button type="button" class="sec" id="mSignout">Abmelden</button>
@@ -582,6 +582,7 @@ function load(quiet) {
     Object.keys(sel).forEach(function (id) { if (!have[id]) delete sel[id]; });
     ls("gt_cache_" + state.list, JSON.stringify(state.tasks));
     var s = sig(state.tasks);
+    if (isDefaultList() && ls("gt_shiftday") !== todayStr()) { ls("gt_shiftday", todayStr()); doShift(false); }
     if (s !== lastSig || !quiet) { lastSig = s; if (!document.querySelector("dialog[open]")) render(); }
     else $("sub").textContent = $("sub").textContent.replace(/· \d\d:\d\d/, "· " + pad(state.loadedAt.getHours()) + ":" + pad(state.loadedAt.getMinutes()));
   }).catch(function (e) {
@@ -745,27 +746,27 @@ $("menu").addEventListener("click", function (ev) {
   $("showDone").checked = state.showDone; buildLists(); d.show();
 });
 document.addEventListener("click", function (ev) { var d = $("dlgMenu"); if (d.open && !d.contains(ev.target) && ev.target !== $("menu")) d.close(); });
-$("mShift").addEventListener("click", function () {
-  $("dlgMenu").close();
+function doShift(ask) {
   var today = todayStr(), tom = addDays(1);
   var open = state.tasks.filter(function (t) { return t.status !== "completed"; });
   var toTom = open.filter(function (t) { return !isStar(t) && dueDay(t) === today; });
   var toToday = open.filter(function (t) { return isStar(t) && dueDay(t) !== today; });
-  if (!toTom.length && !toToday.length) { status("Nichts zu verschieben.", null, null, 4000); return; }
-  if (!confirm(toToday.length + " wichtige Aufgabe(n) auf heute und " + toTom.length + " Heute-Aufgabe(n) auf morgen verschieben?")) return;
+  if (!toTom.length && !toToday.length) { if (ask) status("Nichts zu verschieben.", null, null, 4000); return; }
+  if (ask && !confirm(toToday.length + " wichtige Aufgabe(n) auf heute und " + toTom.length + " Heute-Aufgabe(n) auf morgen verschieben?")) return;
   var target = {}, prev = {};
   toTom.forEach(function (t) { target[t.id] = tom; prev[t.id] = t.due || null; t.due = isoDue(tom); });
   toToday.forEach(function (t) { target[t.id] = today; prev[t.id] = t.due || null; t.due = isoDue(today); });
   var ids = Object.keys(target);
   render();
   bulk(ids, function (id) { return patchTask(id, { due: isoDue(target[id]) }); }).then(function (f) {
-    afterBulk(f, (ids.length - f) + " verschoben", function () {
+    afterBulk(f, (ask ? "" : "Automatisch: ") + (ids.length - f) + " verschoben", function () {
       ids.forEach(function (id) { var t = byId(id); if (t) { if (prev[id]) t.due = prev[id]; else delete t.due; } });
       render();
       bulk(ids, function (id) { return patchTask(id, { due: prev[id] || null }); }).then(function () { lastSig = ""; load(true); });
     });
   });
-});
+}
+$("mShift").addEventListener("click", function () { $("dlgMenu").close(); doShift(true); });
 $("mClose").addEventListener("click", function () { $("dlgMenu").close(); });
 $("showDone").addEventListener("change", function (e) { setDone(e.target.checked); });
 $("listSel").addEventListener("change", function (e) { state.list = e.target.value; ls("gt_list", state.list); state.tasks = []; state.recent = {}; buildLists(); applyListFilter(); sel = {}; lastSig = ""; render(); load(); });
