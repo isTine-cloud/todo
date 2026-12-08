@@ -415,7 +415,7 @@ function render() {
   });
   SECS.forEach(function (s) {
     if (state.filter && FG[state.filter] && FG[state.filter].indexOf(s.id) < 0 && s.id !== "done") return;
-    var list = (groups[s.id] || []).slice().sort(cmp);
+    var list = (groups[s.id] || []).slice().sort(s.id === "done" ? function (x, y) { var cx = x.completed || "9999", cy = y.completed || "9999"; return cx < cy ? 1 : cx > cy ? -1 : 0; } : cmp);
     if (q) list = list.filter(function (t) { return ((t.title || "") + " " + splitNotes(t.notes).text).toLowerCase().indexOf(q) > -1; });
     if (!list.length) return;
     shown += list.length;
