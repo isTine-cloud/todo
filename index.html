@@ -688,7 +688,7 @@ $("bDone").addEventListener("click", completeSel);
 $("bDel").addEventListener("click", deleteSel);
 $("bExit").addEventListener("click", function () { setSelMode(false); });
 function setDone(v) { state.showDone = v; ls("gt_done", v ? "1" : "0"); $("donebtn").classList.toggle("on", v); load(); }
-[].forEach.call($("fl").querySelectorAll("button"), function (b) { b.addEventListener("click", function () { state.filter = (state.filter === b.dataset.f ? "" : b.dataset.f); ls("gt_filter", state.filter); render(); }); });
+[].forEach.call($("fl").querySelectorAll("button"), function (b) { b.addEventListener("click", function () { state.filter = (state.filter === b.dataset.f ? "" : b.dataset.f); if (isDefaultList()) ls("gt_filter", state.filter); render(); }); });
 $("donebtn").addEventListener("click", function () { setDone(!state.showDone); });
 $("donebtn").classList.toggle("on", state.showDone);
 $("selbtn").addEventListener("click", function () { setSelMode(!selMode); });
@@ -698,6 +698,8 @@ document.addEventListener("keydown", function (e) { if (e.key === "Escape" && se
 $("q").addEventListener("input", render);
 $("fab").addEventListener("click", function () { openEdit(null); });
 $("refresh").addEventListener("click", function () { load(); });
+function isDefaultList() { var l = state.lists.filter(function (x) { return x.id === state.list; })[0]; return !l || l.title.toLowerCase() === DEFAULT_LIST; }
+function applyListFilter() { state.filter = isDefaultList() ? "stern" : "ohne"; }
 function updMenuBtn() { var l = state.lists.filter(function (x) { return x.id === state.list; })[0]; $("menu").textContent = (l ? l.title : "Liste") + " ▾"; }
 function buildLists() {
   var box = $("listBox"); box.textContent = "";
@@ -738,7 +740,7 @@ $("mShift").addEventListener("click", function () {
 });
 $("mClose").addEventListener("click", function () { $("dlgMenu").close(); });
 $("showDone").addEventListener("change", function (e) { setDone(e.target.checked); });
-$("listSel").addEventListener("change", function (e) { state.list = e.target.value; ls("gt_list", state.list); state.tasks = []; state.recent = {}; buildLists(); sel = {}; lastSig = ""; render(); load(); });
+$("listSel").addEventListener("change", function (e) { state.list = e.target.value; ls("gt_list", state.list); state.tasks = []; state.recent = {}; buildLists(); applyListFilter(); sel = {}; lastSig = ""; render(); load(); });
 $("mSignout").addEventListener("click", function () {
   try { if (token && window.google) google.accounts.oauth2.revoke(token, function () {}); } catch (e) {}
   ["gt_token", "gt_exp", "gt_signed", "gt_folder"].forEach(function (k) { ls(k, null); });
@@ -766,7 +768,7 @@ function startApp() {
       state.list = def ? def.id : "";
       ls("gt_list", state.list);
     }
-    s.value = state.list; buildLists();
+    s.value = state.list; buildLists(); applyListFilter();
     return load();
   }).catch(function (e) {
     if (e.status === 401 || e.status === 403) showGate("Anmeldung nötig oder Freigabe fehlt: " + e.message);
