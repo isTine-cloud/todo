@@ -30,28 +30,30 @@ input[type=text],input[type=search],input[type=date],textarea,select{width:100%;
 .sec{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:0 12px;min-height:40px;cursor:pointer}
 .dng{border:1px solid var(--hot);color:var(--hot);background:transparent;border-radius:10px;padding:0 12px;min-height:40px;cursor:pointer}
 main{padding:6px 8px 96px;max-width:780px;margin:0 auto}
-details{background:var(--card);border:1px solid var(--line);border-radius:12px;margin:6px 0;overflow:hidden}
-summary{list-style:none;cursor:pointer;padding:8px 12px;font-weight:650;display:flex;align-items:center;gap:8px}
+details{background:var(--card);border:1px solid var(--line);border-radius:10px;margin:4px 0;overflow:hidden}
+summary{list-style:none;cursor:pointer;padding:5px 10px;font-size:14px;font-weight:650;display:flex;align-items:center;gap:8px}
 summary::-webkit-details-marker{display:none}
 summary .n{margin-left:auto;color:var(--mute);font-weight:500;font-size:12px}
 summary::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c,var(--acc))}
 .sall{display:inline-block;border:1px solid var(--line);background:transparent;border-radius:8px;padding:1px 9px;font-size:12px;color:var(--acc);cursor:pointer}
 main.selm .sall{display:inline-block}
-.t{display:flex;gap:9px;align-items:center;padding:6px 10px;border-top:1px solid var(--line);min-height:36px;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+.t{display:flex;gap:7px;align-items:center;padding:3px 8px;border-top:1px solid var(--line);min-height:30px;font-size:14px;line-height:1.25;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .t.on{background:var(--sel)}
-.cb{appearance:none;-webkit-appearance:none;flex:none;width:20px;height:20px;margin:0;border:2px solid var(--mute);border-radius:50%;display:grid;place-content:center;cursor:pointer;background:transparent}
+.cb{appearance:none;-webkit-appearance:none;flex:none;width:18px;height:18px;margin:0;border:2px solid var(--mute);border-radius:50%;display:grid;place-content:center;cursor:pointer;background:transparent}
 .cb:checked{background:var(--ok);border-color:var(--ok)}
 .cb:checked::after{content:"✓";color:#fff;font-size:13px;line-height:1}
-.sb{display:none;flex:none;width:20px;height:20px;border:2px solid var(--mute);border-radius:6px;place-content:center;color:#fff;font-size:13px;line-height:1}
+.sb{display:none;flex:none;width:18px;height:18px;border:2px solid var(--mute);border-radius:6px;place-content:center;color:#fff;font-size:13px;line-height:1}
 main.selm .cb{display:none}
 main.selm .sb{display:grid}
 .t.on .sb{background:var(--acc);border-color:var(--acc)}
 .t.on .sb::after{content:"✓"}
 .tx{flex:1;min-width:0;cursor:pointer}
 .tt{word-break:break-word}
-.nt{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;color:var(--mute);font-size:12px;white-space:pre-wrap;word-break:break-word}
+.nt{display:-webkit-box;-webkit-line-clamp:1;line-height:1.2;-webkit-box-orient:vertical;overflow:hidden;color:var(--mute);font-size:12px;white-space:pre-wrap;word-break:break-word}
 .clip{margin-left:6px;font-size:11px;color:var(--mute)}
-.d{flex:none;align-self:flex-start;font-size:11px;padding:0 7px;border-radius:999px;border:1px solid currentColor;white-space:nowrap;margin-top:1px}
+.d{flex:none;align-self:flex-start;font-size:11px;padding:0 6px;border-radius:999px;border:1px solid currentColor;white-space:nowrap;margin-top:1px}
+.ed{flex:none;border:0;background:transparent;color:var(--mute);font-size:15px;padding:2px 4px;cursor:pointer;line-height:1}
+main.selm .ed{display:none}
 .d.hot{color:var(--hot)}.d.warn{color:var(--warn)}.d.ok{color:var(--acc)}
 .empty{color:var(--mute);text-align:center;padding:30px 0}
 .hide{display:none!important}
@@ -411,6 +413,10 @@ function taskRow(t) {
   row.appendChild(cb); row.appendChild(sb); row.appendChild(tx);
   var d = dueDay(t);
   if (d) { var n = dayDiff(d); row.appendChild(el("span", "d " + (n <= 0 ? "hot" : n <= 21 ? "warn" : "ok"), dateLabel(d))); }
+  var eb = el("button", "ed", "✎"); eb.type = "button"; eb.setAttribute("aria-label", "Bearbeiten");
+  eb.addEventListener("click", function (ev) { ev.stopPropagation(); openEdit(t); });
+  eb.addEventListener("pointerdown", function (ev) { ev.stopPropagation(); });
+  row.appendChild(eb);
   /* Tippen: auswählen oder bearbeiten. Lange drücken: Auswahl starten. */
   var lpTimer = null, lpDone = false, sx = 0, sy = 0;
   row.addEventListener("pointerdown", function (ev) {
@@ -423,9 +429,10 @@ function taskRow(t) {
   ["pointerup", "pointercancel", "pointerleave"].forEach(function (n) { row.addEventListener(n, function () { clearTimeout(lpTimer); }); });
   row.addEventListener("contextmenu", function (ev) { if (selMode || lpDone) ev.preventDefault(); });
   row.addEventListener("click", function (ev) {
-    if (ev.target === cb) return;
+    if (ev.target === cb || ev.target === eb) return;
     if (lpDone) { lpDone = false; return; }
-    if (selMode) toggleSel(t.id, row); else openEdit(t);
+    if (!selMode) setSelMode(true);
+    toggleSel(t.id, row);
   });
   return row;
 }
