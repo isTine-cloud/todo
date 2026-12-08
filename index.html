@@ -582,7 +582,7 @@ function load(quiet) {
     Object.keys(sel).forEach(function (id) { if (!have[id]) delete sel[id]; });
     ls("gt_cache_" + state.list, JSON.stringify(state.tasks));
     var s = sig(state.tasks);
-    if (isDefaultList() && ls("gt_shiftday") !== "v2" + todayStr()) { ls("gt_shiftday", "v2" + todayStr()); doShift(false); }
+    if (shiftPending && isDefaultList()) { shiftPending = false; doShift(false); }
     if (s !== lastSig || !quiet) { lastSig = s; if (!document.querySelector("dialog[open]")) render(); }
     else $("sub").textContent = $("sub").textContent.replace(/· \d\d:\d\d/, "· " + pad(state.loadedAt.getHours()) + ":" + pad(state.loadedAt.getMinutes()));
   }).catch(function (e) {
@@ -763,6 +763,7 @@ $("menu").addEventListener("click", function (ev) {
   $("showDone").checked = state.showDone; buildLists(); d.show();
 });
 document.addEventListener("click", function (ev) { var d = $("dlgMenu"); if (d.open && !d.contains(ev.target) && ev.target !== $("menu")) d.close(); });
+var shiftPending = true;
 function doShift(ask) {
   var today = todayStr(), tom = addDays(1);
   var open = state.tasks.filter(function (t) { return t.status !== "completed"; });
@@ -826,7 +827,7 @@ function startApp() {
     else status("Konnte Listen nicht laden: " + e.message);
   });
   setInterval(function () { if (!document.hidden && !document.querySelector("dialog[open]")) load(true); }, POLL_MS);
-  document.addEventListener("visibilitychange", function () { if (!document.hidden) load(true); });
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) { shiftPending = true; load(true); } });
   window.addEventListener("online", function () { load(true); });
 }
 $("signin").addEventListener("click", function () {
