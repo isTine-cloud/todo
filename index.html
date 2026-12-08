@@ -74,6 +74,7 @@ body.selm #status{bottom:calc(70px + env(safe-area-inset-bottom))}
 .gate input{margin:6px 0}
 dialog{width:min(560px,calc(100vw - 20px));max-height:92vh;border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);padding:0}
 #dlgMenu{margin:0;position:fixed;top:calc(62px + env(safe-area-inset-top));right:8px;left:auto;width:min(320px,calc(100vw - 16px));box-shadow:0 8px 28px rgba(0,0,0,.28);z-index:40}
+#donebtn,#selbtn{font-size:15px;font-weight:600;padding:0 9px}
 #menu{font-size:16px;font-weight:600;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lb{display:grid;gap:5px}
 .li{display:flex;align-items:center;gap:6px}
@@ -118,8 +119,8 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
     <div class="top">
       <h1>To-do</h1>
       <div class="sub" id="sub">Lade …</div>
-      <button class="ib" id="donebtn" title="Erledigte ein- oder ausblenden" aria-label="Erledigte ein- oder ausblenden">✓</button>
-      <button class="ib" id="selbtn" title="Mehrere auswählen" aria-label="Mehrere auswählen">☑</button>
+      <button class="ib" id="donebtn" title="Erledigte ein- oder ausblenden" aria-label="Erledigte ein- oder ausblenden">Erl.</button>
+      <button class="ib" id="selbtn" title="Mehrere auswählen" aria-label="Mehrere auswählen">Ausgew.</button>
       <button class="ib" id="refresh" title="Jetzt abgleichen" aria-label="Jetzt abgleichen">↻</button>
       <button class="ib" id="menu" title="Liste wählen und Einstellungen" aria-label="Liste wählen und Einstellungen">Liste ▾</button>
     </div>
