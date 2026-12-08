@@ -35,7 +35,7 @@ summary{list-style:none;cursor:pointer;padding:8px 12px;font-weight:650;display:
 summary::-webkit-details-marker{display:none}
 summary .n{margin-left:auto;color:var(--mute);font-weight:500;font-size:12px}
 summary::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c,var(--acc))}
-.sall{display:none;border:1px solid var(--line);background:transparent;border-radius:8px;padding:1px 9px;font-size:12px;color:var(--acc);cursor:pointer}
+.sall{display:inline-block;border:1px solid var(--line);background:transparent;border-radius:8px;padding:1px 9px;font-size:12px;color:var(--acc);cursor:pointer}
 main.selm .sall{display:inline-block}
 .t{display:flex;gap:9px;align-items:center;padding:6px 10px;border-top:1px solid var(--line);min-height:36px;-webkit-user-select:none;user-select:none;touch-action:manipulation}
 .t.on{background:var(--sel)}
@@ -339,7 +339,7 @@ function joinNotes(text, atts) {
 }
 
 /* ---------- Zustand ---------- */
-var state = { list: ls("gt_list") || "", lists: [], tasks: [], showDone: ls("gt_done") === "1", loadedAt: null };
+var state = { list: ls("gt_list") || "", lists: [], tasks: [], showDone: ls("gt_done") === "1", loadedAt: null, recent: {} };
 var sel = {}, selMode = false;
 function byId(id) { for (var i = 0; i < state.tasks.length; i++) if (state.tasks[i].id === id) return state.tasks[i]; return null; }
 function selIds() { return Object.keys(sel); }
@@ -382,7 +382,7 @@ function render() {
     var det = el("details"); det.dataset.sec = s.id; det.style.setProperty("--c", s.c);
     det.open = q ? true : (s.id in openState ? openState[s.id] : !!s.open);
     var sum = el("summary", null, s.t);
-    var all = el("button", "sall", "Alle"); all.type = "button";
+    var all = el("button", "sall", "Alle wählen"); all.type = "button";
     all.addEventListener("click", function (ev) { ev.preventDefault(); ev.stopPropagation(); toggleSection(det); });
     sum.appendChild(all);
     sum.appendChild(el("span", "n", String(list.length)));
@@ -446,6 +446,7 @@ function toggleSel(id, row, forceOn) {
   updateSelBar();
 }
 function toggleSection(det) {
+  if (!selMode) setSelMode(true);
   var rows = [].slice.call(det.querySelectorAll(".t"));
   var allOn = rows.every(function (r) { return sel[r.dataset.id]; });
   rows.forEach(function (r) { if (allOn) delete sel[r.dataset.id]; else sel[r.dataset.id] = 1; r.classList.toggle("on", !!sel[r.dataset.id]); });
@@ -479,11 +480,11 @@ function completeSel() {
   var ids = selIds(); if (!ids.length) return;
   var prev = ids.map(byId).filter(Boolean);
   prev.forEach(function (t) { t.status = "completed"; });
-  if (!state.showDone) state.tasks = state.tasks.filter(function (x) { return !sel[x.id]; });
+  prev.forEach(function (t) { state.recent[t.id] = t; }); openState.done = true;
   setSelMode(false); render();
   bulk(ids, function (id) { return patchTask(id, { status: "completed" }); }).then(function (f) {
     afterBulk(f, (ids.length - f) + " erledigt", function () {
-      prev.forEach(function (t) { t.status = "needsAction"; delete t.completed; if (!byId(t.id)) state.tasks.push(t); });
+      prev.forEach(function (t) { t.status = "needsAction"; delete t.completed; delete state.recent[t.id]; if (!byId(t.id)) state.tasks.push(t); });
       render();
       bulk(ids, function (id) { return patchTask(id, { status: "needsAction", completed: null }); }).then(function () { lastSig = ""; load(true); });
     });
@@ -507,6 +508,7 @@ function load(quiet) {
   if (!quiet) $("sub").textContent = "Gleiche ab …";
   return fetchTasks(state.list, state.showDone).then(function (items) {
     state.tasks = items.filter(function (t) { return !t.deleted && (t.title || t.notes); });
+    if (!state.showDone) { var ids0 = {}; state.tasks.forEach(function (t) { ids0[t.id] = 1; }); Object.keys(state.recent).forEach(function (id) { if (!ids0[id]) state.tasks.push(state.recent[id]); }); }
     state.loadedAt = new Date();
     var have = {}; state.tasks.forEach(function (t) { have[t.id] = 1; });
     Object.keys(sel).forEach(function (id) { if (!have[id]) delete sel[id]; });
@@ -524,15 +526,15 @@ function toggle(t, done) {
   var prev = { status: t.status, completed: t.completed };
   t.status = done ? "completed" : "needsAction";
   if (!done) delete t.completed;
-  if (done && !state.showDone) state.tasks = state.tasks.filter(function (x) { return x.id !== t.id; });
+  if (done) { state.recent[t.id] = t; openState.done = true; } else delete state.recent[t.id];
   render();
   patchTask(t.id, done ? { status: "completed" } : { status: "needsAction", completed: null }).then(function () {
     if (done) status("Erledigt: " + (t.title || ""), "Rückgängig", function () {
-      t.status = "needsAction"; if (!byId(t.id)) state.tasks.push(t);
+      t.status = "needsAction"; delete state.recent[t.id]; if (!byId(t.id)) state.tasks.push(t);
       render();
       patchTask(t.id, { status: "needsAction", completed: null }).catch(function (e) { status("Fehler: " + e.message); load(); });
     }, 6000);
-  }).catch(function (e) { t.status = prev.status; status("Nicht gespeichert: " + e.message); load(); });
+  }).catch(function (e) { t.status = prev.status; delete state.recent[t.id]; status("Nicht gespeichert: " + e.message); load(); });
 }
 
 /* ---------- Bearbeiten ---------- */
@@ -633,7 +635,7 @@ $("refresh").addEventListener("click", function () { load(); });
 $("menu").addEventListener("click", function () { $("showDone").checked = state.showDone; $("dlgMenu").showModal(); });
 $("mClose").addEventListener("click", function () { $("dlgMenu").close(); });
 $("showDone").addEventListener("change", function (e) { state.showDone = e.target.checked; ls("gt_done", state.showDone ? "1" : "0"); load(); });
-$("listSel").addEventListener("change", function (e) { state.list = e.target.value; ls("gt_list", state.list); state.tasks = []; sel = {}; lastSig = ""; render(); load(); });
+$("listSel").addEventListener("change", function (e) { state.list = e.target.value; ls("gt_list", state.list); state.tasks = []; state.recent = {}; sel = {}; lastSig = ""; render(); load(); });
 $("mSignout").addEventListener("click", function () {
   try { if (token && window.google) google.accounts.oauth2.revoke(token, function () {}); } catch (e) {}
   ["gt_token", "gt_exp", "gt_signed", "gt_folder"].forEach(function (k) { ls(k, null); });
