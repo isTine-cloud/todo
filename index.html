@@ -414,7 +414,7 @@ function render() {
     if (k) b.textContent = ({ stern: "★ Wichtig", heute: "Heute", bald: "Bald", ohne: "Ohne Datum" })[k] + " " + cnt(k);
   });
   SECS.forEach(function (s) {
-    if (state.filter && FG[state.filter] && FG[state.filter].indexOf(s.id) < 0) return;
+    if (state.filter && FG[state.filter] && FG[state.filter].indexOf(s.id) < 0 && s.id !== "done") return;
     var list = (groups[s.id] || []).slice().sort(cmp);
     if (q) list = list.filter(function (t) { return ((t.title || "") + " " + splitNotes(t.notes).text).toLowerCase().indexOf(q) > -1; });
     if (!list.length) return;
@@ -692,7 +692,7 @@ $("dCancel").addEventListener("click", function () { $("dlgDate").close(); });
 $("bDone").addEventListener("click", completeSel);
 $("bDel").addEventListener("click", deleteSel);
 $("bExit").addEventListener("click", function () { setSelMode(false); });
-function setDone(v) { state.showDone = v; ls("gt_done", v ? "1" : "0"); $("donebtn").classList.toggle("on", v); load(); }
+function setDone(v) { state.showDone = v; if (v) openState.done = true; ls("gt_done", v ? "1" : "0"); $("donebtn").classList.toggle("on", v); load(); }
 [].forEach.call($("fl").querySelectorAll("button"), function (b) { b.addEventListener("click", function () { state.filter = (state.filter === b.dataset.f ? "" : b.dataset.f); if (isDefaultList()) ls("gt_filter", state.filter); render(); }); });
 $("donebtn").addEventListener("click", function () { setDone(!state.showDone); });
 $("donebtn").classList.toggle("on", state.showDone);
