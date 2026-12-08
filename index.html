@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2563eb">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<title>To-do</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1c1e22;--mute:#6b7280;--line:#e5e7eb;--acc:#2563eb;--hot:#dc2626;--warn:#d97706;--ok:#16a34a}
+@media (prefers-color-scheme:dark){:root{--bg:#0f1115;--card:#181b21;--ink:#eceef2;--mute:#9aa3b0;--line:#2a2f38;--acc:#6ea0ff;--hot:#ff7b72;--warn:#f0b04a;--ok:#4ade80}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:env(safe-area-inset-bottom)}
+button,input,textarea,select{font:inherit;color:inherit}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(10px + env(safe-area-inset-top)) 14px 10px;border-bottom:1px solid var(--line)}
+.row{display:flex;gap:8px;align-items:center}
+h1{margin:0;font-size:22px;flex:1}
+.ib{border:1px solid var(--line);background:var(--card);border-radius:10px;min-width:40px;height:40px;padding:0 10px;cursor:pointer}
+.sub{color:var(--mute);font-size:13px;margin:2px 0 8px}
+.bar{height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .25s}
+input[type=text],input[type=search],input[type=date],textarea,select{width:100%;padding:11px 14px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+#q{margin-top:10px}
+#add{display:flex;gap:8px;margin-top:8px}
+#add input{flex:1}
+.pri{border:0;border-radius:12px;background:var(--acc);color:#fff;font-weight:600;padding:0 16px;min-height:44px;cursor:pointer}
+.pri:disabled{opacity:.6}
+.sec{border:1px solid var(--line);background:var(--card);border-radius:12px;padding:0 14px;min-height:44px;cursor:pointer}
+.dng{border:1px solid var(--hot);color:var(--hot);background:transparent;border-radius:12px;padding:0 14px;min-height:44px;cursor:pointer}
+main{padding:10px 12px 90px;max-width:680px;margin:0 auto}
+details{background:var(--card);border:1px solid var(--line);border-radius:14px;margin:10px 0;overflow:hidden}
+summary{list-style:none;cursor:pointer;padding:14px;font-weight:650;display:flex;align-items:center;gap:8px}
+summary::-webkit-details-marker{display:none}
+summary .n{margin-left:auto;color:var(--mute);font-weight:500;font-size:14px}
+summary::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--c,var(--acc))}
+.t{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-top:1px solid var(--line);min-height:48px}
+.t .cb{appearance:none;-webkit-appearance:none;flex:none;width:26px;height:26px;margin:0;border:2px solid var(--mute);border-radius:50%;display:grid;place-content:center;cursor:pointer;background:transparent}
+.t .cb:checked{background:var(--ok);border-color:var(--ok)}
+.t .cb:checked::after{content:"✓";color:#fff;font-size:16px;line-height:1}
+.tx{flex:1;min-width:0;cursor:pointer}
+.tt{word-break:break-word}
+.nt{display:block;color:var(--mute);font-size:13px;margin-top:2px;white-space:pre-wrap;word-break:break-word;max-height:4.2em;overflow:hidden}
+.d{display:inline-block;margin-top:3px;font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid currentColor}
+.d.hot{color:var(--hot)}.d.warn{color:var(--warn)}.d.ok{color:var(--acc)}
+.clip{display:inline-block;margin:3px 0 0 6px;font-size:12px;color:var(--mute)}
+.empty{color:var(--mute);text-align:center;padding:30px 0}
+.hide{display:none!important}
+#status{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:660px;margin:0 auto;background:var(--ink);color:var(--bg);border-radius:12px;padding:10px 14px;font-size:14px;display:flex;gap:10px;align-items:center;z-index:20}
+#status button{background:transparent;border:0;color:inherit;font-weight:700;text-decoration:underline;cursor:pointer;margin-left:auto}
+.gate{max-width:520px;margin:12vh auto;padding:0 18px;text-align:center}
+.gate p{color:var(--mute)}
+.gate input{margin:6px 0}
+dialog{width:min(560px,calc(100vw - 20px));max-height:92vh;border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);padding:0}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+.dl{padding:16px;display:grid;gap:12px}
+.dl label{font-size:13px;color:var(--mute);display:block;margin-bottom:4px}
+.dl textarea{min-height:120px;resize:vertical}
+.btns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.atts{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px}
+.att{position:relative;border:1px solid var(--line);border-radius:10px;background:var(--card);overflow:hidden;font-size:12px}
+.att a{display:block;color:inherit;text-decoration:none}
+.att img{display:block;width:100%;height:84px;object-fit:cover;background:var(--line)}
+.att .nm{padding:6px 8px;word-break:break-all}
+.att .ico{height:84px;display:grid;place-content:center;font-size:30px}
+.att button{position:absolute;top:4px;right:4px;border:0;border-radius:50%;width:24px;height:24px;background:rgba(0,0,0,.6);color:#fff;cursor:pointer;line-height:1}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<div id="gate" class="gate hide">
+  <h1>To-do</h1>
+  <p id="gateMsg">Melde dich mit deinem Google-Konto an, um deine Aufgaben aus Google Tasks zu laden.</p>
+  <div id="cfg" class="hide">
+    <p>Einmalig: OAuth-Client-ID aus der Google Cloud Console (siehe ANLEITUNG.md).</p>
+    <input type="text" id="cid" placeholder="123456789-abc….apps.googleusercontent.com" autocomplete="off" autocapitalize="off" spellcheck="false">
+  </div>
+  <button class="pri" id="signin" style="width:100%;margin-top:10px">Mit Google anmelden</button>
+</div>
+
+<div id="app" class="hide">
+  <header>
+    <div class="row">
+      <h1>To-do</h1>
+      <button class="ib" id="refresh" title="Jetzt abgleichen" aria-label="Jetzt abgleichen">↻</button>
+      <button class="ib" id="menu" title="Einstellungen" aria-label="Einstellungen">⋯</button>
+    </div>
+    <div class="sub" id="sub">Lade …</div>
+    <div class="bar"><i id="bar"></i></div>
+    <form id="add" autocomplete="off">
+      <input type="text" id="newTitle" placeholder="Neue Aufgabe …" aria-label="Neue Aufgabe">
+      <button class="pri" type="submit">Hinzufügen</button>
+    </form>
+    <input type="search" id="q" placeholder="Suchen …" aria-label="Aufgaben suchen" autocomplete="off">
+  </header>
+  <main id="main"></main>
+</div>
+
+<div id="status" class="hide" role="status"><span id="statusTx"></span><button id="statusBtn" class="hide"></button></div>
+
+<dialog id="dlg">
+  <form method="dialog" class="dl" id="edit">
+    <div><label for="eTitle">Titel</label><input type="text" id="eTitle" required></div>
+    <div><label for="eDue">Fällig am</label>
+      <div class="row"><input type="date" id="eDue"><button type="button" class="sec" id="eClear">Leeren</button></div></div>
+    <div><label for="eNotes">Notiz</label><textarea id="eNotes"></textarea></div>
+    <div>
+      <label>Bilder und Dateien (in deinem Google Drive)</label>
+      <div class="atts" id="atts"></div>
+      <div class="btns" style="justify-content:flex-start;margin-top:8px">
+        <button type="button" class="sec" id="eCam">📷 Foto</button>
+        <button type="button" class="sec" id="eFile">📎 Datei</button>
+      </div>
+      <input type="file" id="fCam" accept="image/*" capture="environment" class="hide">
+      <input type="file" id="fFile" multiple class="hide">
+    </div>
+    <div class="btns">
+      <button type="button" class="dng" id="eDel">Löschen</button>
+      <button type="button" class="sec" id="eCancel">Abbrechen</button>
+      <button type="submit" class="pri" id="eSave">Speichern</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog id="dlgMenu">
+  <div class="dl">
+    <div><label for="listSel">Liste</label><select id="listSel"></select></div>
+    <div class="row"><input type="checkbox" id="showDone"><label for="showDone" style="margin:0;color:var(--ink)">Erledigte anzeigen</label></div>
+    <div class="btns">
+      <button type="button" class="sec" id="mSignout">Abmelden</button>
+      <button type="button" class="pri" id="mClose">Schließen</button>
+    </div>
+  </div>
+</dialog>
+
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<script>
+"use strict";
+/* ---------- Konfiguration ---------- */
+// Optional hier fest eintragen, sonst wird die Client-ID beim ersten Start abgefragt.
+var CLIENT_ID = "310656508943-vg5m0o3497juvs8h58sm2a7ittats9vv.apps.googleusercontent.com";
+var DEFAULT_LIST = "to do";          // Titel der Liste, die zuerst geöffnet wird
+var DRIVE_FOLDER = "To-do Anhänge";  // Ordner in Google Drive für Bilder und Dateien
+var POLL_MS = 60000;                 // Abgleich alle 60 s, solange die App offen ist
+var SCOPES = "https://www.googleapis.com/auth/tasks https://www.googleapis.com/auth/drive.file";
+
+/* ---------- Helfer ---------- */
+var $ = function (id) { return document.getElementById(id); };
+function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); if (v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} return null; }
+function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function pad(n) { return (n < 10 ? "0" : "") + n; }
+function ymd(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
+function todayStr() { return ymd(new Date()); }
+function dayDiff(s) { var a = new Date(s + "T00:00:00"), b = new Date(todayStr() + "T00:00:00"); return Math.round((a - b) / 864e5); }
+var WD = ["So", "Mo", "Di", "Mi", "Do", "Fr", "Sa"];
+function dateLabel(s) {
+  var n = dayDiff(s), d = new Date(s + "T00:00:00");
+  if (n === 0) return "Heute";
+  if (n === 1) return "Morgen";
+  if (n === -1) return "Gestern";
+  if (n < -1) return n > -7 ? "vor " + (-n) + " Tagen" : n > -14 ? "vor 1 Woche" : n > -60 ? "vor " + Math.round(-n / 7) + " Wochen" : "vor " + Math.round(-n / 30) + " Monaten";
+  var base = WD[d.getDay()] + ", " + d.getDate() + "." + (d.getMonth() + 1) + ".";
+  return n > 300 ? base + d.getFullYear() : base;
+}
+function dueDay(t) { return t.due ? t.due.slice(0, 10) : ""; }
+
+/* ---------- Status-Leiste ---------- */
+var stTimer;
+function status(msg, actionText, action, ms) {
+  clearTimeout(stTimer);
+  $("statusTx").textContent = msg;
+  var b = $("statusBtn");
+  b.classList.toggle("hide", !actionText);
+  b.textContent = actionText || "";
+  b.onclick = action ? function () { $("status").classList.add("hide"); action(); } : null;
+  $("status").classList.remove("hide");
+  stTimer = setTimeout(function () { $("status").classList.add("hide"); }, ms || 4000);
+}
+
+/* ---------- Anmeldung ---------- */
+var token = null, tokenExp = 0, tokenClient = null, refreshing = null;
+function loadToken() {
+  var t = ls("gt_token"), e = +ls("gt_exp");
+  if (t && e > Date.now() + 60000) { token = t; tokenExp = e; }
+}
+function getClientId() { return CLIENT_ID || ls("gt_cid") || ""; }
+function whenGsi(cb) {
+  if (window.google && google.accounts && google.accounts.oauth2) return cb();
+  setTimeout(function () { whenGsi(cb); }, 150);
+}
+function requestToken(interactive) {
+  return new Promise(function (resolve, reject) {
+    whenGsi(function () {
+      tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: getClientId(),
+        scope: SCOPES,
+        callback: function (r) {
+          if (r.error) return reject(new Error(r.error));
+          token = r.access_token; tokenExp = Date.now() + (r.expires_in || 3600) * 1000;
+          ls("gt_token", token); ls("gt_exp", String(tokenExp)); ls("gt_signed", "1");
+          resolve(token);
+        },
+        error_callback: function (e) { reject(new Error(e && e.type || "popup")); }
+      });
+      tokenClient.requestAccessToken({ prompt: interactive ? "select_account" : "" });
+    });
+  });
+}
+function ensureToken() {
+  if (token && tokenExp > Date.now() + 60000) return Promise.resolve(token);
+  if (!refreshing) refreshing = requestToken(false).finally(function () { refreshing = null; });
+  return refreshing;
+}
+
+/* ---------- Google-API ---------- */
+function api(url, opt, retried) {
+  opt = opt || {};
+  return ensureToken().then(function (t) {
+    opt.headers = Object.assign({ Authorization: "Bearer " + t }, opt.headers || {});
+    return fetch(url, opt);
+  }).then(function (r) {
+    if (r.status === 401 && !retried) { token = null; ls("gt_token", null); return api(url, opt, true); }
+    if (r.status === 204) return null;
+    return r.json().catch(function () { return {}; }).then(function (j) {
+      if (!r.ok) { var e = new Error((j.error && j.error.message) || ("HTTP " + r.status)); e.status = r.status; throw e; }
+      return j;
+    });
+  });
+}
+var TASKS = "https://tasks.googleapis.com/tasks/v1";
+function fetchLists() { return api(TASKS + "/users/@me/lists?maxResults=100").then(function (j) { return j.items || []; }); }
+function fetchTasks(listId, showDone) {
+  var out = [];
+  function page(tok) {
+    var u = TASKS + "/lists/" + encodeURIComponent(listId) + "/tasks?maxResults=100&showHidden=" + (showDone ? "true" : "false") + "&showCompleted=" + (showDone ? "true" : "false") + (tok ? "&pageToken=" + encodeURIComponent(tok) : "");
+    return api(u).then(function (j) { out = out.concat(j.items || []); return j.nextPageToken ? page(j.nextPageToken) : out; });
+  }
+  return page();
+}
+function patchTask(id, body) { return api(TASKS + "/lists/" + encodeURIComponent(state.list) + "/tasks/" + encodeURIComponent(id), { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
+function insertTask(body) { return api(TASKS + "/lists/" + encodeURIComponent(state.list) + "/tasks", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
+function deleteTask(id) { return api(TASKS + "/lists/" + encodeURIComponent(state.list) + "/tasks/" + encodeURIComponent(id), { method: "DELETE" }); }
+
+/* ---------- Drive: Anhänge ---------- */
+function driveFolder() {
+  var id = ls("gt_folder");
+  if (id) return Promise.resolve(id);
+  var q = "name='" + DRIVE_FOLDER.replace(/'/g, "\\'") + "' and mimeType='application/vnd.google-apps.folder' and trashed=false";
+  return api("https://www.googleapis.com/drive/v3/files?q=" + encodeURIComponent(q) + "&fields=files(id)&spaces=drive").then(function (j) {
+    if (j.files && j.files.length) return j.files[0].id;
+    return api("https://www.googleapis.com/drive/v3/files?fields=id", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: DRIVE_FOLDER, mimeType: "application/vnd.google-apps.folder" }) }).then(function (f) { return f.id; });
+  }).then(function (id) { ls("gt_folder", id); return id; });
+}
+function uploadFile(file) {
+  return driveFolder().then(function (folder) {
+    var meta = { name: file.name || ("Foto " + new Date().toISOString().slice(0, 16).replace("T", " ") + ".jpg"), parents: [folder] };
+    var form = new FormData();
+    form.append("metadata", new Blob([JSON.stringify(meta)], { type: "application/json" }));
+    form.append("file", file);
+    return api("https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id,name,mimeType", { method: "POST", body: form });
+  });
+}
+/* Anhänge stehen als Zeilen "📎 Name | https://drive.google.com/file/d/ID/view" in der Notiz. */
+var ATT_RE = /^📎 (.*?) \| (https:\/\/drive\.google\.com\/file\/d\/([\w-]+)\/view)\s*$/;
+function splitNotes(notes) {
+  var text = [], atts = [];
+  (notes || "").split("\n").forEach(function (l) {
+    var m = ATT_RE.exec(l);
+    if (m) atts.push({ name: m[1], url: m[2], id: m[3] }); else text.push(l);
+  });
+  return { text: text.join("\n").replace(/\s+$/, ""), atts: atts };
+}
+function joinNotes(text, atts) {
+  var lines = atts.map(function (a) { return "📎 " + a.name.replace(/\|/g, "/") + " | " + a.url; });
+  return (text.trim() ? text.trim() + (lines.length ? "\n\n" : "") : "") + lines.join("\n");
+}
+
+/* ---------- Zustand ---------- */
+var state = { list: ls("gt_list") || "", lists: [], tasks: [], showDone: ls("gt_done") === "1", busy: 0, loadedAt: null };
+
+/* ---------- Darstellung ---------- */
+var SECS = [
+  { id: "heute", t: "Heute", c: "var(--hot)", open: 1 },
+  { id: "ueber", t: "Überfällig", c: "var(--hot)", open: 1 },
+  { id: "bald", t: "Bald fällig (21 Tage)", c: "var(--warn)", open: 1 },
+  { id: "spaeter", t: "Später (mit Datum)", c: "var(--acc)" },
+  { id: "ohne", t: "Ohne Datum", c: "var(--mute)" },
+  { id: "done", t: "Erledigt", c: "var(--ok)" }
+];
+function bucket(t) {
+  if (t.status === "completed") return "done";
+  var d = dueDay(t);
+  if (!d) return "ohne";
+  var n = dayDiff(d);
+  return n === 0 ? "heute" : n < 0 ? "ueber" : n <= 21 ? "bald" : "spaeter";
+}
+function cmp(a, b) {
+  var da = dueDay(a), db = dueDay(b);
+  if (da !== db) return da && db ? (da < db ? -1 : 1) : (da ? -1 : 1);
+  return (a.position || "") < (b.position || "") ? -1 : 1;
+}
+var openState = {};
+function render() {
+  var main = $("main"), q = $("q").value.trim().toLowerCase();
+  [].forEach.call(main.querySelectorAll("details"), function (d) { openState[d.dataset.sec] = d.open; });
+  main.textContent = "";
+  var groups = {};
+  state.tasks.forEach(function (t) { (groups[bucket(t)] = groups[bucket(t)] || []).push(t); });
+  var shown = 0, open = 0;
+  state.tasks.forEach(function (t) { if (t.status !== "completed") open++; });
+  SECS.forEach(function (s) {
+    var list = (groups[s.id] || []).slice().sort(cmp);
+    if (q) list = list.filter(function (t) { return ((t.title || "") + " " + splitNotes(t.notes).text).toLowerCase().indexOf(q) > -1; });
+    if (!list.length) return;
+    shown += list.length;
+    var det = el("details"); det.dataset.sec = s.id; det.style.setProperty("--c", s.c);
+    det.open = q ? true : (s.id in openState ? openState[s.id] : !!s.open);
+    var sum = el("summary", null, s.t); sum.appendChild(el("span", "n", String(list.length)));
+    det.appendChild(sum);
+    list.forEach(function (t) { det.appendChild(taskRow(t, s.id)); });
+    main.appendChild(det);
+  });
+  if (!shown) main.appendChild(el("div", "empty", state.loadedAt ? (q ? "Nichts gefunden." : "Alles erledigt 🎉") : "Lade …"));
+  var total = state.tasks.length, done = total - open;
+  $("bar").style.width = (total ? done / total * 100 : 0) + "%";
+  $("sub").textContent = open + " offen" + (state.loadedAt ? " · Stand " + pad(state.loadedAt.getHours()) + ":" + pad(state.loadedAt.getMinutes()) + " · Google Tasks" : "");
+}
+function taskRow(t, secId) {
+  var row = el("div", "t");
+  var cb = el("input", "cb"); cb.type = "checkbox"; cb.checked = t.status === "completed"; cb.setAttribute("aria-label", "Erledigt: " + (t.title || ""));
+  cb.addEventListener("change", function () { toggle(t, cb.checked); });
+  var tx = el("div", "tx");
+  var parts = splitNotes(t.notes);
+  tx.appendChild(el("div", "tt", t.title || "(ohne Titel)"));
+  if (parts.text) tx.appendChild(el("span", "nt", parts.text));
+  var d = dueDay(t);
+  if (d) {
+    var n = dayDiff(d);
+    tx.appendChild(el("span", "d " + (n <= 0 ? "hot" : n <= 21 ? "warn" : "ok"), dateLabel(d)));
+  }
+  if (parts.atts.length) tx.appendChild(el("span", "clip", "📎 " + parts.atts.length));
+  tx.addEventListener("click", function () { openEdit(t); });
+  row.appendChild(cb); row.appendChild(tx);
+  return row;
+}
+
+/* ---------- Laden und Abgleich ---------- */
+var loading = false, lastSig = "";
+function sig(tasks) { return tasks.map(function (t) { return t.id + t.updated; }).join("|"); }
+function load(quiet) {
+  if (loading || !state.list) return Promise.resolve();
+  loading = true;
+  if (!quiet) $("sub").textContent = "Gleiche ab …";
+  return fetchTasks(state.list, state.showDone).then(function (items) {
+    state.tasks = items.filter(function (t) { return !t.deleted && (t.title || t.notes); });
+    state.loadedAt = new Date();
+    ls("gt_cache_" + state.list, JSON.stringify(state.tasks));
+    var s = sig(state.tasks);
+    if (s !== lastSig || !quiet) { lastSig = s; if (!document.querySelector("dialog[open]")) render(); }
+    else $("sub").textContent = $("sub").textContent.replace(/Stand \d\d:\d\d/, "Stand " + pad(state.loadedAt.getHours()) + ":" + pad(state.loadedAt.getMinutes()));
+  }).catch(function (e) {
+    if (e.status === 401 || e.message === "popup_closed" || e.message === "access_denied") { showGate("Bitte neu anmelden."); return; }
+    status("Abgleich fehlgeschlagen: " + e.message, "Nochmal", function () { load(); });
+    render();
+  }).finally(function () { loading = false; });
+}
+function toggle(t, done) {
+  var prev = { status: t.status, completed: t.completed };
+  t.status = done ? "completed" : "needsAction";
+  if (!done) delete t.completed;
+  if (done && !state.showDone) {
+    state.tasks = state.tasks.filter(function (x) { return x.id !== t.id; });
+  }
+  render();
+  patchTask(t.id, done ? { status: "completed" } : { status: "needsAction", completed: null }).then(function () {
+    if (done) status("Erledigt: " + (t.title || ""), "Rückgängig", function () {
+      t.status = "needsAction"; if (!state.tasks.some(function (x) { return x.id === t.id; })) state.tasks.push(t);
+      render();
+      patchTask(t.id, { status: "needsAction", completed: null }).catch(function (e) { status("Fehler: " + e.message); load(); });
+    }, 6000);
+  }).catch(function (e) { t.status = prev.status; status("Nicht gespeichert: " + e.message); load(); });
+}
+
+/* ---------- Bearbeiten ---------- */
+var editing = null, editAtts = [];
+function renderAtts() {
+  var box = $("atts"); box.textContent = "";
+  editAtts.forEach(function (a, i) {
+    var c = el("div", "att");
+    var link = el("a"); link.href = a.url; link.target = "_blank"; link.rel = "noopener";
+    if (a.isImg !== false && /\.(jpe?g|png|gif|webp|heic|bmp)$/i.test(a.name) || a.isImg) {
+      var img = el("img"); img.loading = "lazy"; img.alt = a.name; img.src = "https://drive.google.com/thumbnail?id=" + encodeURIComponent(a.id) + "&sz=w400";
+      link.appendChild(img);
+    } else link.appendChild(el("div", "ico", "📄"));
+    link.appendChild(el("div", "nm", a.name));
+    var x = el("button", null, "×"); x.type = "button"; x.setAttribute("aria-label", "Entfernen");
+    x.addEventListener("click", function () { editAtts.splice(i, 1); renderAtts(); });
+    c.appendChild(link); c.appendChild(x); box.appendChild(c);
+  });
+}
+function openEdit(t) {
+  editing = t || null;
+  var p = splitNotes(t ? t.notes : "");
+  $("eTitle").value = t ? (t.title || "") : "";
+  $("eNotes").value = p.text;
+  $("eDue").value = t ? dueDay(t) : "";
+  editAtts = p.atts.slice();
+  $("eDel").classList.toggle("hide", !t);
+  renderAtts();
+  $("dlg").showModal();
+}
+function addFiles(files) {
+  var list = [].slice.call(files || []);
+  if (!list.length) return;
+  $("eSave").disabled = true;
+  status("Lade " + list.length + " Datei(en) in Google Drive hoch …", null, null, 60000);
+  list.reduce(function (p, f) {
+    return p.then(function () {
+      return uploadFile(f).then(function (r) {
+        editAtts.push({ name: r.name, id: r.id, url: "https://drive.google.com/file/d/" + r.id + "/view", isImg: /^image\//.test(r.mimeType || "") });
+        renderAtts();
+      });
+    });
+  }, Promise.resolve()).then(function () { status("Hochgeladen. Mit „Speichern“ an der Aufgabe sichern.", null, null, 4000); })
+    .catch(function (e) { status("Upload fehlgeschlagen: " + e.message, null, null, 6000); })
+    .finally(function () { $("eSave").disabled = false; });
+}
+$("edit").addEventListener("submit", function (ev) {
+  ev.preventDefault();
+  var body = { title: $("eTitle").value.trim(), notes: joinNotes($("eNotes").value, editAtts), due: $("eDue").value ? $("eDue").value + "T00:00:00.000Z" : null };
+  if (!body.title) return;
+  $("eSave").disabled = true;
+  var p = editing ? patchTask(editing.id, body) : insertTask(body);
+  p.then(function () { $("dlg").close(); return load(true); })
+    .catch(function (e) { status("Nicht gespeichert: " + e.message); })
+    .finally(function () { $("eSave").disabled = false; });
+});
+$("eCancel").addEventListener("click", function () { $("dlg").close(); });
+$("eClear").addEventListener("click", function () { $("eDue").value = ""; });
+$("eCam").addEventListener("click", function () { $("fCam").click(); });
+$("eFile").addEventListener("click", function () { $("fFile").click(); });
+$("fCam").addEventListener("change", function (e) { addFiles(e.target.files); e.target.value = ""; });
+$("fFile").addEventListener("change", function (e) { addFiles(e.target.files); e.target.value = ""; });
+$("eDel").addEventListener("click", function () {
+  if (!editing || !confirm("„" + (editing.title || "") + "“ endgültig aus Google Tasks löschen?")) return;
+  deleteTask(editing.id).then(function () {
+    state.tasks = state.tasks.filter(function (x) { return x.id !== editing.id; });
+    $("dlg").close(); render();
+  }).catch(function (e) { status("Nicht gelöscht: " + e.message); });
+});
+$("dlg").addEventListener("close", function () { lastSig = ""; load(true); });
+
+/* ---------- Schnell hinzufügen, Suche, Menü ---------- */
+$("add").addEventListener("submit", function (ev) {
+  ev.preventDefault();
+  var v = $("newTitle").value.trim();
+  if (!v) return;
+  $("newTitle").value = "";
+  insertTask({ title: v }).then(function () { return load(true); }).catch(function (e) { $("newTitle").value = v; status("Nicht angelegt: " + e.message); });
+});
+$("q").addEventListener("input", render);
+$("refresh").addEventListener("click", function () { load(); });
+$("menu").addEventListener("click", function () { $("showDone").checked = state.showDone; $("dlgMenu").showModal(); });
+$("mClose").addEventListener("click", function () { $("dlgMenu").close(); });
+$("showDone").addEventListener("change", function (e) { state.showDone = e.target.checked; ls("gt_done", state.showDone ? "1" : "0"); load(); });
+$("listSel").addEventListener("change", function (e) { state.list = e.target.value; ls("gt_list", state.list); state.tasks = []; lastSig = ""; render(); load(); });
+$("mSignout").addEventListener("click", function () {
+  try { if (token && window.google) google.accounts.oauth2.revoke(token, function () {}); } catch (e) {}
+  ["gt_token", "gt_exp", "gt_signed", "gt_folder"].forEach(function (k) { ls(k, null); });
+  token = null; $("dlgMenu").close(); showGate("Abgemeldet.");
+});
+
+/* ---------- Start ---------- */
+function showGate(msg) {
+  $("app").classList.add("hide"); $("gate").classList.remove("hide");
+  $("gateMsg").textContent = msg || "Melde dich mit deinem Google-Konto an, um deine Aufgaben aus Google Tasks zu laden.";
+  $("cfg").classList.toggle("hide", !!CLIENT_ID);
+  $("cid").value = getClientId();
+}
+function startApp() {
+  $("gate").classList.add("hide"); $("app").classList.remove("hide");
+  var cached = ls("gt_cache_" + state.list);
+  if (cached) { try { state.tasks = JSON.parse(cached); } catch (e) {} }
+  render();
+  fetchLists().then(function (lists) {
+    state.lists = lists;
+    var sel = $("listSel"); sel.textContent = "";
+    lists.forEach(function (l) { var o = el("option", null, l.title); o.value = l.id; sel.appendChild(o); });
+    if (!lists.some(function (l) { return l.id === state.list; })) {
+      var def = lists.filter(function (l) { return l.title.toLowerCase() === DEFAULT_LIST; })[0] || lists[0];
+      state.list = def ? def.id : "";
+      ls("gt_list", state.list);
+    }
+    sel.value = state.list;
+    return load();
+  }).catch(function (e) {
+    if (e.status === 401 || e.status === 403) showGate("Anmeldung nötig oder Freigabe fehlt: " + e.message);
+    else status("Konnte Listen nicht laden: " + e.message);
+  });
+  setInterval(function () { if (!document.hidden && !document.querySelector("dialog[open]")) load(true); }, POLL_MS);
+  document.addEventListener("visibilitychange", function () { if (!document.hidden) load(true); });
+  window.addEventListener("online", function () { load(true); });
+}
+$("signin").addEventListener("click", function () {
+  var cid = CLIENT_ID || $("cid").value.trim();
+  if (!cid) { $("gateMsg").textContent = "Bitte die Client-ID eintragen."; return; }
+  if (!CLIENT_ID) ls("gt_cid", cid);
+  $("signin").disabled = true;
+  requestToken(true).then(startApp).catch(function (e) { $("gateMsg").textContent = "Anmeldung fehlgeschlagen: " + e.message; }).finally(function () { $("signin").disabled = false; });
+});
+(function init() {
+  if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(function () {});
+  loadToken();
+  if (!getClientId()) return showGate();
+  if (token) return startApp();
+  if (ls("gt_signed") === "1") {
+    // Früher angemeldet: Token still erneuern, sonst Anmeldeseite zeigen.
+    requestToken(false).then(startApp).catch(function () { showGate("Bitte erneut anmelden."); });
+  } else showGate();
+})();
+</script>
+</body>
+</html>
