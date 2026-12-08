@@ -76,6 +76,9 @@ dialog{width:min(560px,calc(100vw - 20px));max-height:92vh;border:1px solid var(
 #dlgMenu{margin:0;position:fixed;top:calc(62px + env(safe-area-inset-top));right:8px;left:auto;width:min(320px,calc(100vw - 16px));box-shadow:0 8px 28px rgba(0,0,0,.28);z-index:40}
 #menu{font-size:16px;font-weight:600;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .lb{display:grid;gap:5px}
+.li{display:flex;align-items:center;gap:6px}
+.lt{flex:1;min-width:0}
+.mv{flex:none;padding:6px 10px;margin:-6px -4px;font-size:15px;opacity:.75}
 .li{touch-action:none;-webkit-user-select:none;user-select:none}
 .li.drag{opacity:.9;box-shadow:0 4px 14px rgba(0,0,0,.3);transform:scale(1.02)}
 .li{text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:11px 12px;font-size:17px;cursor:pointer}
@@ -193,7 +196,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 
 <dialog id="dlgMenu">
   <div class="dl">
-    <div><label>Liste wählen (lange drücken zum Sortieren)</label><div id="listBox" class="lb"></div><select id="listSel" class="hide"></select></div>
+    <div><label>Liste wählen (▲▼ oder lange drücken und ziehen zum Sortieren)</label><div id="listBox" class="lb"></div><select id="listSel" class="hide"></select></div>
     <div class="row"><input type="checkbox" id="showDone"><label for="showDone" style="margin:0;color:var(--ink);font-size:14px">Erledigte anzeigen</label></div>
     <button type="button" class="sec" id="mShift">★ Wichtig auf heute, Heute auf morgen</button>
     <div class="btns">
@@ -703,12 +706,25 @@ $("refresh").addEventListener("click", function () { load(); });
 function isDefaultList() { var l = state.lists.filter(function (x) { return x.id === state.list; })[0]; return !l || l.title.toLowerCase() === DEFAULT_LIST; }
 function applyListFilter() { state.filter = isDefaultList() ? "stern" : "ohne"; }
 function updMenuBtn() { var l = state.lists.filter(function (x) { return x.id === state.list; })[0]; $("menu").textContent = (l ? l.title : "Liste") + " ▾"; }
+function saveOrder(box) { ls("gt_listorder", JSON.stringify([].map.call(box.children, function (x) { return x.dataset.id; }))); }
 function buildLists() {
   var box = $("listBox"); box.textContent = "";
   var ord = []; try { ord = JSON.parse(ls("gt_listorder") || "[]"); } catch (e) {}
   var arr = state.lists.slice().sort(function (a, b) { var ia = ord.indexOf(a.id), ib = ord.indexOf(b.id); return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib); });
   arr.forEach(function (l) {
-    var on = l.id === state.list, b = el("button", "li" + (on ? " on" : ""), (on ? "✓ " : "") + l.title); b.type = "button"; b.dataset.id = l.id;
+    var on = l.id === state.list, b = el("button", "li" + (on ? " on" : "")); b.type = "button"; b.dataset.id = l.id;
+    b.appendChild(el("span", "lt", (on ? "✓ " : "") + l.title));
+    [["▲", -1], ["▼", 1]].forEach(function (a) {
+      var m = el("span", "mv", a[0]); m.setAttribute("role", "button"); m.setAttribute("aria-label", a[1] < 0 ? "Nach oben" : "Nach unten");
+      m.addEventListener("pointerdown", function (ev) { ev.stopPropagation(); });
+      m.addEventListener("click", function (ev) {
+        ev.stopPropagation();
+        var sib = a[1] < 0 ? b.previousSibling : b.nextSibling; if (!sib) return;
+        if (a[1] < 0) box.insertBefore(b, sib); else box.insertBefore(sib, b);
+        saveOrder(box);
+      });
+      b.appendChild(m);
+    });
     var timer = null, dragging = false, noClick = false, sy = 0;
     b.addEventListener("pointerdown", function (ev) {
       sy = ev.clientY; clearTimeout(timer);
@@ -724,7 +740,7 @@ function buildLists() {
       clearTimeout(timer);
       if (!dragging) return;
       dragging = false; b.classList.remove("drag"); noClick = true; setTimeout(function () { noClick = false; }, 300);
-      ls("gt_listorder", JSON.stringify([].map.call(box.children, function (x) { return x.dataset.id; })));
+      saveOrder(box);
     }); });
     b.addEventListener("contextmenu", function (ev) { ev.preventDefault(); });
     b.addEventListener("click", function () { if (noClick) return; $("listSel").value = l.id; $("listSel").dispatchEvent(new Event("change")); $("dlgMenu").close(); });
