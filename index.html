@@ -198,7 +198,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
   <div class="dl">
     <div><label>Liste wählen (lange drücken zum Sortieren)</label><div id="listBox" class="lb"></div><select id="listSel" class="hide"></select></div>
     <div class="row"><input type="checkbox" id="showDone"><label for="showDone" style="margin:0;color:var(--ink);font-size:14px">Erledigte anzeigen</label></div>
-    <div style="font-size:12px;color:var(--mute)">Version 8.12.2026 · überfällig → morgen</div>
+    <div style="font-size:12px;color:var(--mute)">Version 8.12.2026 · wischen, überfällig → morgen</div>
     <button type="button" class="sec" id="mShift">★ Wichtig auf heute, Heute auf morgen</button>
     <div class="btns">
       <button type="button" class="sec" id="mSignout">Abmelden</button>
@@ -698,6 +698,23 @@ function setDone(v) { state.showDone = v; if (v) openState.done = true; ls("gt_d
 [].forEach.call($("fl").querySelectorAll("button"), function (b) { b.addEventListener("click", function () { state.filter = (state.filter === b.dataset.f ? "" : b.dataset.f); if (isDefaultList()) ls("gt_filter", state.filter); render(); }); });
 $("donebtn").addEventListener("click", function () { setDone(!state.showDone); });
 $("donebtn").classList.toggle("on", state.showDone);
+var FO = ["stern", "heute", "bald", "ohne"], sw = null;
+function swipeTo(dir) {
+  var i = FO.indexOf(state.filter); if (i < 0) i = dir > 0 ? -1 : FO.length;
+  var n = i + dir; if (n < 0 || n >= FO.length) return;
+  state.filter = FO[n]; if (isDefaultList()) ls("gt_filter", state.filter);
+  render(); window.scrollTo(0, 0);
+  var on = $("fl").querySelector("button.on"); if (on && on.scrollIntoView) try { on.scrollIntoView({ inline: "center", block: "nearest" }); } catch (e) {}
+}
+document.addEventListener("touchstart", function (e) {
+  var t = e.touches[0];
+  sw = (e.touches.length === 1 && !e.target.closest("#fl, #selbar, dialog")) ? { x: t.clientX, y: t.clientY, t: Date.now() } : null;
+}, { passive: true });
+document.addEventListener("touchend", function (e) {
+  if (!sw || document.querySelector("dialog[open]")) { sw = null; return; }
+  var t = e.changedTouches[0], dx = t.clientX - sw.x, dy = t.clientY - sw.y, dt = Date.now() - sw.t; sw = null;
+  if (Math.abs(dx) > 70 && Math.abs(dx) > 1.8 * Math.abs(dy) && dt < 700) swipeTo(dx < 0 ? 1 : -1);
+}, { passive: true });
 $("selbtn").addEventListener("click", function () { setSelMode(!selMode); });
 document.addEventListener("keydown", function (e) { if (e.key === "Escape" && selMode && !document.querySelector("dialog[open]")) setSelMode(false); });
 
