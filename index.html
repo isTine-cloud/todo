@@ -318,12 +318,13 @@ function patchTask(id, body) { return api(TASKS + "/lists/" + encodeURIComponent
 function insertTask(body) { return api(TASKS + "/lists/" + encodeURIComponent(state.list) + "/tasks", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }); }
 function deleteTask(id) { return api(TASKS + "/lists/" + encodeURIComponent(state.list) + "/tasks/" + encodeURIComponent(id), { method: "DELETE" }); }
 /* Viele Änderungen nacheinander, vier gleichzeitig. Ergibt die Anzahl der Fehlschläge. */
+var lastErr = "";
 function bulk(ids, fn) {
-  var i = 0, fails = 0;
+  var i = 0, fails = 0; lastErr = "";
   function worker() {
     if (i >= ids.length) return Promise.resolve();
     var id = ids[i++];
-    return fn(id).catch(function () { fails++; }).then(worker);
+    return fn(id).catch(function (e) { fails++; if (!lastErr) lastErr = (e && e.message) || "unbekannt"; }).then(worker);
   }
   return Promise.all([worker(), worker(), worker(), worker()]).then(function () { return fails; });
 }
@@ -527,8 +528,8 @@ function updateSelBar() {
   ["bDate", "bDone", "bDel"].forEach(function (b) { $(b).disabled = !n; });
 }
 function afterBulk(fails, okText, undoFn) {
-  var msg = okText + (fails ? " (" + fails + " Fehler)" : "");
-  status(msg, undoFn ? "Rückgängig" : null, undoFn, 7000);
+  var msg = okText + (fails ? " (" + fails + " Fehler: " + lastErr + ")" : "");
+  status(msg, undoFn ? "Rückgängig" : null, undoFn, fails ? 20000 : 7000);
   lastSig = ""; load(true);
 }
 function moveSel(day) {
