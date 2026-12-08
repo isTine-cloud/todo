@@ -73,6 +73,11 @@ body.selm #status{bottom:calc(70px + env(safe-area-inset-bottom))}
 .gate p{color:var(--mute)}
 .gate input{margin:6px 0}
 dialog{width:min(560px,calc(100vw - 20px));max-height:92vh;border:1px solid var(--line);border-radius:16px;background:var(--bg);color:var(--ink);padding:0}
+#dlgMenu{margin:0;position:fixed;top:calc(62px + env(safe-area-inset-top));right:8px;left:auto;width:min(320px,calc(100vw - 16px));box-shadow:0 8px 28px rgba(0,0,0,.28);z-index:40}
+#menu{font-size:16px;font-weight:600;max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lb{display:grid;gap:5px}
+.li{text-align:left;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:10px;padding:11px 12px;font-size:17px;cursor:pointer}
+.li.on{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:650}
 dialog::backdrop{background:rgba(0,0,0,.45)}
 .dl{padding:14px;display:grid;gap:10px}
 .dl label{font-size:12px;color:var(--mute);display:block;margin-bottom:3px}
@@ -111,7 +116,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
       <button class="ib" id="donebtn" title="Erledigte ein- oder ausblenden" aria-label="Erledigte ein- oder ausblenden">✓</button>
       <button class="ib" id="selbtn" title="Mehrere auswählen" aria-label="Mehrere auswählen">☑</button>
       <button class="ib" id="refresh" title="Jetzt abgleichen" aria-label="Jetzt abgleichen">↻</button>
-      <button class="ib" id="menu" title="Einstellungen" aria-label="Einstellungen">⋯</button>
+      <button class="ib" id="menu" title="Liste wählen und Einstellungen" aria-label="Liste wählen und Einstellungen">Liste ▾</button>
     </div>
     <div class="fl" id="fl"><button type="button" data-f="stern">★ Wichtig</button><button type="button" data-f="heute">Heute</button><button type="button" data-f="bald">Bald</button><button type="button" data-f="ohne">Ohne Datum</button></div>
     <div class="bar"><i id="bar"></i></div>
@@ -186,8 +191,9 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
 
 <dialog id="dlgMenu">
   <div class="dl">
-    <div><label for="listSel">Liste</label><select id="listSel"></select></div>
+    <div><label>Liste wählen</label><div id="listBox" class="lb"></div><select id="listSel" class="hide"></select></div>
     <div class="row"><input type="checkbox" id="showDone"><label for="showDone" style="margin:0;color:var(--ink);font-size:14px">Erledigte anzeigen</label></div>
+    <button type="button" class="sec" id="mShift">★ Wichtig auf heute, Heute auf morgen</button>
     <div class="btns">
       <button type="button" class="sec" id="mSignout">Abmelden</button>
       <button type="button" class="pri" id="mClose">Schließen</button>
@@ -692,10 +698,47 @@ document.addEventListener("keydown", function (e) { if (e.key === "Escape" && se
 $("q").addEventListener("input", render);
 $("fab").addEventListener("click", function () { openEdit(null); });
 $("refresh").addEventListener("click", function () { load(); });
-$("menu").addEventListener("click", function () { $("showDone").checked = state.showDone; $("dlgMenu").showModal(); });
+function updMenuBtn() { var l = state.lists.filter(function (x) { return x.id === state.list; })[0]; $("menu").textContent = (l ? l.title : "Liste") + " ▾"; }
+function buildLists() {
+  var box = $("listBox"); box.textContent = "";
+  state.lists.forEach(function (l) {
+    var on = l.id === state.list, b = el("button", "li" + (on ? " on" : ""), (on ? "✓ " : "") + l.title); b.type = "button";
+    b.addEventListener("click", function () { $("listSel").value = l.id; $("listSel").dispatchEvent(new Event("change")); $("dlgMenu").close(); });
+    box.appendChild(b);
+  });
+  updMenuBtn();
+}
+$("menu").addEventListener("click", function (ev) {
+  ev.stopPropagation();
+  var d = $("dlgMenu");
+  if (d.open) { d.close(); return; }
+  $("showDone").checked = state.showDone; buildLists(); d.show();
+});
+document.addEventListener("click", function (ev) { var d = $("dlgMenu"); if (d.open && !d.contains(ev.target) && ev.target !== $("menu")) d.close(); });
+$("mShift").addEventListener("click", function () {
+  $("dlgMenu").close();
+  var today = todayStr(), tom = addDays(1);
+  var open = state.tasks.filter(function (t) { return t.status !== "completed"; });
+  var toTom = open.filter(function (t) { return !isStar(t) && dueDay(t) === today; });
+  var toToday = open.filter(function (t) { return isStar(t) && dueDay(t) !== today; });
+  if (!toTom.length && !toToday.length) { status("Nichts zu verschieben.", null, null, 4000); return; }
+  if (!confirm(toToday.length + " wichtige Aufgabe(n) auf heute und " + toTom.length + " Heute-Aufgabe(n) auf morgen verschieben?")) return;
+  var target = {}, prev = {};
+  toTom.forEach(function (t) { target[t.id] = tom; prev[t.id] = t.due || null; t.due = isoDue(tom); });
+  toToday.forEach(function (t) { target[t.id] = today; prev[t.id] = t.due || null; t.due = isoDue(today); });
+  var ids = Object.keys(target);
+  render();
+  bulk(ids, function (id) { return patchTask(id, { due: isoDue(target[id]) }); }).then(function (f) {
+    afterBulk(f, (ids.length - f) + " verschoben", function () {
+      ids.forEach(function (id) { var t = byId(id); if (t) { if (prev[id]) t.due = prev[id]; else delete t.due; } });
+      render();
+      bulk(ids, function (id) { return patchTask(id, { due: prev[id] || null }); }).then(function () { lastSig = ""; load(true); });
+    });
+  });
+});
 $("mClose").addEventListener("click", function () { $("dlgMenu").close(); });
 $("showDone").addEventListener("change", function (e) { setDone(e.target.checked); });
-$("listSel").addEventListener("change", function (e) { state.list = e.target.value; ls("gt_list", state.list); state.tasks = []; state.recent = {}; sel = {}; lastSig = ""; render(); load(); });
+$("listSel").addEventListener("change", function (e) { state.list = e.target.value; ls("gt_list", state.list); state.tasks = []; state.recent = {}; buildLists(); sel = {}; lastSig = ""; render(); load(); });
 $("mSignout").addEventListener("click", function () {
   try { if (token && window.google) google.accounts.oauth2.revoke(token, function () {}); } catch (e) {}
   ["gt_token", "gt_exp", "gt_signed", "gt_folder"].forEach(function (k) { ls(k, null); });
@@ -723,7 +766,7 @@ function startApp() {
       state.list = def ? def.id : "";
       ls("gt_list", state.list);
     }
-    s.value = state.list;
+    s.value = state.list; buildLists();
     return load();
   }).catch(function (e) {
     if (e.status === 401 || e.status === 403) showGate("Anmeldung nötig oder Freigabe fehlt: " + e.message);
