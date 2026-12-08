@@ -582,7 +582,7 @@ function load(quiet) {
     Object.keys(sel).forEach(function (id) { if (!have[id]) delete sel[id]; });
     ls("gt_cache_" + state.list, JSON.stringify(state.tasks));
     var s = sig(state.tasks);
-    if (isDefaultList() && ls("gt_shiftday") !== todayStr()) { ls("gt_shiftday", todayStr()); doShift(false); }
+    if (isDefaultList() && ls("gt_shiftday") !== "v2" + todayStr()) { ls("gt_shiftday", "v2" + todayStr()); doShift(false); }
     if (s !== lastSig || !quiet) { lastSig = s; if (!document.querySelector("dialog[open]")) render(); }
     else $("sub").textContent = $("sub").textContent.replace(/· \d\d:\d\d/, "· " + pad(state.loadedAt.getHours()) + ":" + pad(state.loadedAt.getMinutes()));
   }).catch(function (e) {
