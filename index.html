@@ -123,7 +123,7 @@ dialog::backdrop{background:rgba(0,0,0,.45)}
       <button class="ib" id="refresh" title="Jetzt abgleichen" aria-label="Jetzt abgleichen">↻</button>
       <button class="ib" id="menu" title="Liste wählen und Einstellungen" aria-label="Liste wählen und Einstellungen">Liste ▾</button>
     </div>
-    <div class="fl" id="fl"><button type="button" data-f="stern">★ Wichtig</button><button type="button" data-f="heute">Heute</button><button type="button" data-f="bald">Bald</button><button type="button" data-f="ohne">Ohne Datum</button></div>
+    <div class="fl" id="fl"><button type="button" data-f="stern">★ wichtig</button><button type="button" data-f="heute">heute</button><button type="button" data-f="bald">bald</button><button type="button" data-f="ohne">ohne</button></div>
     <div class="bar"><i id="bar"></i></div>
     <input type="search" id="q" placeholder="Suchen …" aria-label="Aufgaben suchen" autocomplete="off">
   </header>
@@ -377,13 +377,13 @@ function selIds() { return Object.keys(sel); }
 
 /* ---------- Darstellung ---------- */
 var SECS = [
-  { id: "stern", t: "★ Wichtig", c: "var(--warn)", open: 1 },
-  { id: "heute", t: "Heute", c: "var(--hot)", open: 1 },
-  { id: "ueber", t: "Überfällig", c: "var(--hot)", open: 1 },
-  { id: "bald", t: "Bald fällig (21 Tage)", c: "var(--warn)", open: 1 },
-  { id: "spaeter", t: "Später (mit Datum)", c: "var(--acc)", open: 1 },
-  { id: "ohne", t: "Ohne Datum", c: "var(--mute)", open: 1 },
-  { id: "done", t: "Erledigt", c: "var(--ok)" }
+  { id: "stern", t: "★ wichtig", c: "var(--warn)", open: 1 },
+  { id: "heute", t: "heute", c: "var(--hot)", open: 1 },
+  { id: "ueber", t: "überfällig", c: "var(--hot)", open: 1 },
+  { id: "bald", t: "bald (21 Tage)", c: "var(--warn)", open: 1 },
+  { id: "spaeter", t: "später", c: "var(--acc)", open: 1 },
+  { id: "ohne", t: "ohne", c: "var(--mute)", open: 1 },
+  { id: "done", t: "erledigt", c: "var(--ok)" }
 ];
 function bucket(t) {
   if (t.status === "completed") return "done";
@@ -412,7 +412,7 @@ function render() {
   [].forEach.call($("fl").querySelectorAll("button"), function (b) {
     var k = b.dataset.f;
     b.classList.toggle("on", state.filter === k);
-    if (k) b.textContent = ({ stern: "★ Wichtig", heute: "Heute", bald: "Bald", ohne: "Ohne Datum" })[k] + " " + cnt(k);
+    if (k) b.textContent = ({ stern: "★ wichtig", heute: "heute", bald: "bald", ohne: "ohne" })[k] + " " + cnt(k);
   });
   SECS.forEach(function (s) {
     if (state.filter && FG[state.filter] && FG[state.filter].indexOf(s.id) < 0 && s.id !== "done") return;
@@ -442,7 +442,7 @@ function render() {
   updateSelBar();
 }
 function dayHead(day, det) {
-  var h = el("div", "dh", day ? dateLabel(day) : "Ohne Datum"); h.dataset.day = day;
+  var h = el("div", "dh", day ? dateLabel(day) : "ohne"); h.dataset.day = day;
   h.addEventListener("click", function () {
     if (!selMode) setSelMode(true);
     var rows = [].slice.call(det.querySelectorAll(".t")).filter(function (r) { var x = byId(r.dataset.id); return x && dueDay(x) === day; });
